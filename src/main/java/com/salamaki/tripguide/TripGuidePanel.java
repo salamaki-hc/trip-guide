@@ -28,6 +28,12 @@ class TripGuidePanel extends PluginPanel
 	{
 		void reload();
 
+		/** Adds the trip on the clipboard. */
+		void paste();
+
+		/** Puts a trip on the clipboard. */
+		void copy(Trip trip);
+
 		void start(Trip trip);
 
 		void next();
@@ -49,6 +55,10 @@ class TripGuidePanel extends PluginPanel
 	private Trip active;
 	private int index;
 	private boolean inGame;
+	/** How the last paste or copy went, or null. */
+	@Nullable
+	private String message;
+	private boolean messageIsError;
 
 	TripGuidePanel(Actions actions)
 	{
@@ -56,14 +66,13 @@ class TripGuidePanel extends PluginPanel
 		setLayout(new BorderLayout());
 		setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-		JButton reload = new JButton("Reload");
-		reload.setFocusPainted(false);
-		reload.setToolTipText("Read the trip files again");
-		reload.addActionListener(e -> actions.reload());
+		JPanel files = row();
+		files.add(button("Paste trip", "Add the trip on the clipboard", actions::paste));
+		files.add(button("Reload", "Read the trip files again", actions::reload));
 
 		JPanel content = new JPanel(new BorderLayout(0, 10));
 		content.setOpaque(false);
-		content.add(reload, BorderLayout.NORTH);
+		content.add(files, BorderLayout.NORTH);
 		content.add(body, BorderLayout.CENTER);
 		add(content, BorderLayout.NORTH);
 		redraw();
@@ -78,23 +87,36 @@ class TripGuidePanel extends PluginPanel
 		redraw();
 	}
 
-	/** Trips can only be followed in the game, so every button but Reload is off outside it. */
+	/** Trips can only be followed in the game, so the buttons for that are off outside it. */
 	void setInGame(boolean inGame)
 	{
 		this.inGame = inGame;
 		redraw();
 	}
 
+	/** Shows how something went, until the next button is pressed. */
+	void showMessage(String message, boolean error)
+	{
+		this.message = message;
+		messageIsError = error;
+		redraw();
+	}
+
 	private void redraw()
 	{
 		body.removeAll();
+		if (message != null)
+		{
+			add(body, text(message, messageIsError ? ColorScheme.PROGRESS_ERROR_COLOR : ColorScheme.PROGRESS_COMPLETE_COLOR));
+			body.add(Box.createVerticalStrut(8));
+		}
 		if (active != null)
 		{
 			drawActive(active);
 		}
 		if (trips.getTrips().isEmpty() && trips.getErrors().isEmpty())
 		{
-			add(body, text("No trips yet. Add trip files to .runelite/trip-guide/trips, then press Reload.", MUTED));
+			add(body, text("No trips yet. Copy a trip and press Paste trip, or add files to .runelite/trip-guide/trips and press Reload.", MUTED));
 		}
 		if (!trips.getTrips().isEmpty())
 		{
@@ -105,7 +127,10 @@ class TripGuidePanel extends PluginPanel
 			JPanel card = card();
 			add(card, text(trip.getName(), Color.WHITE));
 			card.add(Box.createVerticalStrut(4));
-			add(card, button("Start", () -> actions.start(trip)));
+			JPanel buttons = row();
+			buttons.add(gameButton("Start", () -> actions.start(trip)));
+			buttons.add(button("Copy", "Copy this trip to share it", () -> actions.copy(trip)));
+			add(card, buttons);
 			addCard(card);
 		}
 		if (!trips.getErrors().isEmpty())
@@ -140,23 +165,41 @@ class TripGuidePanel extends PluginPanel
 		}
 		card.add(Box.createVerticalStrut(6));
 
-		JPanel controls = new JPanel(new GridLayout(1, 0, 4, 0));
-		controls.setOpaque(false);
-		controls.add(button("Back", actions::back));
-		controls.add(button("Next", actions::next));
-		controls.add(button("Stop", actions::stop));
+		JPanel controls = row();
+		controls.add(gameButton("Back", actions::back));
+		controls.add(gameButton("Next", actions::next));
+		controls.add(gameButton("Stop", actions::stop));
 		add(card, controls);
 		addCard(card);
 	}
 
-	private JButton button(String title, Runnable action)
+	/** A button that only works while logged in. */
+	private JButton gameButton(String title, Runnable action)
+	{
+		JButton button = button(title, inGame ? null : "Log in first", action);
+		button.setEnabled(inGame);
+		return button;
+	}
+
+	private JButton button(String title, @Nullable String tooltip, Runnable action)
 	{
 		JButton button = new JButton(title);
 		button.setFocusPainted(false);
-		button.setEnabled(inGame);
-		button.setToolTipText(inGame ? null : "Log in first");
-		button.addActionListener(e -> action.run());
+		button.setToolTipText(tooltip);
+		button.addActionListener(e ->
+		{
+			message = null;
+			redraw();
+			action.run();
+		});
 		return button;
+	}
+
+	private static JPanel row()
+	{
+		JPanel row = new JPanel(new GridLayout(1, 0, 4, 0));
+		row.setOpaque(false);
+		return row;
 	}
 
 	private void heading(String title)

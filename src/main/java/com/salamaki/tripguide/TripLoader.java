@@ -55,15 +55,11 @@ class TripLoader
 			String fileName = file.getFileName().toString();
 			try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8))
 			{
-				trips.add(toTrip(fileName, gson.fromJson(reader, RawTrip.class)));
+				trips.add(parse(fileName, reader));
 			}
 			catch (InvalidTripException e)
 			{
 				errors.put(fileName, e.getMessage());
-			}
-			catch (JsonParseException e)
-			{
-				errors.put(fileName, "Not valid JSON: " + e.getMessage());
 			}
 			catch (IOException e)
 			{
@@ -73,6 +69,19 @@ class TripLoader
 		}
 		trips.sort(Comparator.comparing(Trip::getName, String.CASE_INSENSITIVE_ORDER).thenComparing(Trip::getFileName));
 		return new Result(Collections.unmodifiableList(trips), Collections.unmodifiableMap(errors));
+	}
+
+	/** Reads one trip. The file name is only what the trip will be known by. */
+	Trip parse(String fileName, Reader reader) throws InvalidTripException
+	{
+		try
+		{
+			return toTrip(fileName, gson.fromJson(reader, RawTrip.class));
+		}
+		catch (JsonParseException e)
+		{
+			throw new InvalidTripException("Not valid JSON: " + e.getMessage());
+		}
 	}
 
 	private static List<Path> tripFiles(Path directory, Map<String, String> errors)
@@ -148,7 +157,8 @@ class TripLoader
 		}
 	}
 
-	private static class InvalidTripException extends Exception
+	/** Its message tells the player what to fix. */
+	static class InvalidTripException extends Exception
 	{
 		InvalidTripException(String message)
 		{

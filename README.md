@@ -6,12 +6,16 @@ Install Shortest Path from the Plugin Hub as well. Without it you still get the 
 
 ## Use
 
-1. Put trip files in `.runelite/trip-guide/trips/`, one trip per file, ending in `.json`.
-2. Open the panel from the sidebar and press **Reload**.
+1. Copy a trip someone shared, or one you wrote in the format below.
+2. Open the panel from the sidebar and press **Paste trip**. If you already have a trip with that name, it asks before replacing it.
 3. Log in and press **Start** on a trip.
 4. Press **Next** when you are done at a stop. You can also set a hotkey for it in the plugin's settings.
 
 **Back** returns to the previous stop, and **Stop** ends the trip. Next on the last stop ends it too. The active trip and its stop are saved per account, so you can log out or restart the client and carry on.
+
+**Copy** puts a trip on the clipboard, so you can share it.
+
+Trips are saved in `.runelite/trip-guide/trips/`, one `.json` file each. You can also add or edit files there yourself, and press **Reload** to read them again.
 
 A file with a mistake is listed in the panel with the reason, and the other trips still work. If you edit the active trip's file, Reload picks up the changes.
 

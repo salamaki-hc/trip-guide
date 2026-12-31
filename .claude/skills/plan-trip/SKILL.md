@@ -5,9 +5,9 @@ description: Use when planning an OSRS trip or route with two or more stops (STA
 
 # Plan a trip for Trip Guide
 
-Trip Guide is a RuneLite plugin that leads the player through a trip stop by stop. It reads trip files, draws the way to each stop with the Shortest Path plugin, and shows how to get there and what to do. A session plans the trip and writes the file. The player presses the buttons.
+Trip Guide is a RuneLite plugin that leads the player through a trip stop by stop. It reads trip files, draws the way to each stop with the Shortest Path plugin, and shows how to get there and what to do. A session plans the trip and hands it over. The player presses the buttons.
 
-Trip files live in `~/.runelite/trip-guide/trips/`, one trip per `.json` file.
+Trips are saved in `~/.runelite/trip-guide/trips/`, one trip per `.json` file.
 
 ## Steps
 
@@ -18,9 +18,14 @@ Trip files live in `~/.runelite/trip-guide/trips/`, one trip per `.json` file.
    curl -s "https://oldschool.runescape.wiki/w/Varrock_west_bank?action=raw" | grep -i map
    ```
    The point must be where the player ends up standing or the thing they use, on the right plane. An area page such as "Varrock Square" gives its centre, which may not be the spot you mean.
-4. **Write the file** as `~/.runelite/trip-guide/trips/<short-name>.json`. Look at what is in the folder first, and do not overwrite another trip.
-5. **Check it** with `python3 -m json.tool <file>`, then go through the field table below.
-6. **Hand it over:** give the Inventory Setups import JSON if the trip needs items, with the same name as `setup`. Tell the user to press **Reload** in the Trip Guide panel, then **Start** while logged in.
+4. **Write the trip** in the format below. Look at the names already in the trips folder first: pasting a trip with the same name offers to replace the old one, so only reuse a name to update that trip.
+5. **Check it** with `python3 -m json.tool` on a scratch copy, then go through the field table below.
+6. **Hand it over** in this order:
+   - the Inventory Setups import JSON, if the trip needs items, with the same name as `setup`
+   - the trip JSON in its own code block, with nothing else in the block
+   - what to press: copy it, **Paste trip** in the Trip Guide panel, then **Start** while logged in
+
+If the user asks for the file to be written instead, save it as `~/.runelite/trip-guide/trips/<short-name>.json` without overwriting another trip, and tell them to press **Reload**.
 
 ## Format
 
@@ -67,7 +72,8 @@ Shortest Path picks its own route and may ignore the teleport in `travel`. That 
 - Next on the last stop ends the trip. Back goes one stop back. Stop ends it.
 - One trip is active at a time, and starting another replaces it. The active trip and stop are saved per account, and come back after a relog or restart.
 - Every button except Reload needs the player to be logged in.
-- After editing the active trip's file, Reload keeps the stop number and uses the new version. Adding or removing stops before the current one therefore moves the player to a different stop, so say so.
+- **Copy** on a trip puts its JSON on the clipboard, to share it or to send it back for changes.
+- After replacing the active trip, or editing its file and pressing Reload, it keeps the stop number and uses the new version. Adding or removing stops before the current one therefore moves the player to a different stop, so say so.
 - Deleting a file removes the trip from the list after Reload. An active trip stays in memory until it is stopped.
 
 ## When something is wrong
@@ -75,6 +81,7 @@ Shortest Path picks its own route and may ignore the teleport in `travel`. That 
 | Symptom | Cause |
 |---|---|
 | The file is under "Files with errors" | The reason is next to it. `Stop 2: ...` counts from 1. "Not valid JSON" can also mean a wrong type, such as text in `radius` |
+| Paste trip shows an error | Nothing was saved. The reason is the same kind as above. "Expected BEGIN_OBJECT" or "Expected a string" often means the Inventory Setups JSON was still on the clipboard |
 | The trip is not listed | Reload was not pressed, the name does not end in `.json`, or the file is in the wrong folder |
 | Notes show but no path | Shortest Path is off, or the player is already at the stop: it removes the path on arrival |
 | An `arrive` stop does not move on | Wrong plane, `radius` too small, or the player is on a boat |

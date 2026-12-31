@@ -29,6 +29,18 @@ public class TripGuidePanelTest
 		}
 
 		@Override
+		public void paste()
+		{
+			calls.add("paste");
+		}
+
+		@Override
+		public void copy(Trip trip)
+		{
+			calls.add("copy " + trip.getName());
+		}
+
+		@Override
 		public void start(Trip trip)
 		{
 			calls.add("start " + trip.getName());
@@ -157,7 +169,7 @@ public class TripGuidePanelTest
 			panel.update(new TripLoader.Result(Collections.emptyList(), Collections.emptyMap()), null, 0);
 
 			assertTrue(texts(panel).contains(
-				"No trips yet. Add trip files to .runelite/trip-guide/trips, then press Reload."));
+				"No trips yet. Copy a trip and press Paste trip, or add files to .runelite/trip-guide/trips and press Reload."));
 		});
 	}
 
@@ -180,7 +192,7 @@ public class TripGuidePanelTest
 	}
 
 	@Test
-	public void onlyReloadWorksWhileLoggedOut() throws Exception
+	public void followingATripNeedsTheGameButFilesDoNot() throws Exception
 	{
 		onPanel(panel ->
 		{
@@ -189,9 +201,27 @@ public class TripGuidePanelTest
 			assertFalse(buttons(panel, "Next").get(0).isEnabled());
 			assertTrue(buttons(panel, "Reload").get(0).isEnabled());
 
+			buttons(panel, "Paste trip").get(0).doClick();
+			buttons(panel, "Copy").get(1).doClick();
+			assertEquals(Arrays.asList("paste", "copy Second trip"), recorder.calls);
+
 			panel.setInGame(true);
 			assertTrue(buttons(panel, "Start").get(0).isEnabled());
 			assertTrue(buttons(panel, "Next").get(0).isEnabled());
+		});
+	}
+
+	@Test
+	public void aMessageStaysUntilTheNextButton() throws Exception
+	{
+		onPanel(panel ->
+		{
+			panel.showMessage("The clipboard has no text", true);
+			panel.update(TRIPS, null, 0);
+			assertTrue(texts(panel).contains("The clipboard has no text"));
+
+			buttons(panel, "Reload").get(0).doClick();
+			assertFalse(texts(panel).contains("The clipboard has no text"));
 		});
 	}
 }

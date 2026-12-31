@@ -1,12 +1,17 @@
 package com.salamaki.tripguide;
 
 import com.google.inject.Provides;
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 import javax.inject.Inject;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -71,6 +76,7 @@ public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 
 	/** Built fresh on every startUp, and null while the plugin is off. Only used on the client thread. */
 	private volatile TripSession session;
+	private TripLibrary library;
 	private TripGuideOverlay overlay;
 	private HotkeyListener nextListener;
 	private NavigationButton navButton;
@@ -92,6 +98,7 @@ public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 	@Override
 	protected void startUp()
 	{
+		library = new TripLibrary(loader, TRIPS);
 		session = new TripSession(path, new ProfileStore());
 		overlay = new TripGuideOverlay(config, this::active);
 		overlayManager.add(overlay);
@@ -146,7 +153,7 @@ public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 			{
 				log.warn("Could not create {}", TRIPS, e);
 			}
-			TripLoader.Result trips = loader.load(TRIPS);
+			TripLoader.Result trips = library.load();
 			clientThread.invokeLater(() ->
 			{
 				// The plugin may have been turned off while the files were read.
@@ -157,6 +164,109 @@ public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 					refresh(target);
 				}
 			});
+		});
+	}
+
+	@Override
+	public void paste()
+	{
+		String text;
+		try
+		{
+			text = (String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+		}
+		catch (UnsupportedFlavorException e)
+		{
+			text = null;
+		}
+		catch (IOException | IllegalStateException e)
+		{
+			log.warn("Could not read the clipboard", e);
+			panel.showMessage("Could not read the clipboard. Try again.", true);
+			return;
+		}
+		String pastedText = text;
+		executor.execute(() ->
+		{
+			try
+			{
+				TripLibrary.Pasted pasted = library.read(pastedText);
+				if (pasted.isReplacing())
+				{
+					SwingUtilities.invokeLater(() -> confirmReplace(pasted));
+				}
+				else
+				{
+					save(pasted);
+				}
+			}
+			catch (TripLoader.InvalidTripException e)
+			{
+				showMessage(e.getMessage(), true);
+			}
+		});
+	}
+
+	private void confirmReplace(TripLibrary.Pasted pasted)
+	{
+		if (panel == null)
+		{
+			return;
+		}
+		int answer = JOptionPane.showConfirmDialog(panel,
+			"You already have a trip called \"" + pasted.getTrip().getName() + "\". Replace it?",
+			"Paste trip", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+		if (answer == JOptionPane.YES_OPTION)
+		{
+			executor.execute(() -> save(pasted));
+		}
+	}
+
+	/** Runs on the executor. */
+	private void save(TripLibrary.Pasted pasted)
+	{
+		String name = pasted.getTrip().getName();
+		try
+		{
+			library.save(pasted);
+		}
+		catch (IOException e)
+		{
+			log.warn("Could not save {}", pasted.getTrip().getFileName(), e);
+			showMessage("Could not save " + name, true);
+			return;
+		}
+		reload();
+		showMessage((pasted.isReplacing() ? "Replaced " : "Added ") + name, false);
+	}
+
+	@Override
+	public void copy(Trip trip)
+	{
+		executor.execute(() ->
+		{
+			try
+			{
+				Toolkit.getDefaultToolkit().getSystemClipboard()
+					.setContents(new StringSelection(library.copy(trip)), null);
+				showMessage("Copied " + trip.getName(), false);
+			}
+			catch (IOException | IllegalStateException e)
+			{
+				log.warn("Could not copy {}", trip.getFileName(), e);
+				showMessage("Could not copy " + trip.getName() + ". Press Reload and try again.", true);
+			}
+		});
+	}
+
+	private void showMessage(String message, boolean error)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (panel != null)
+			{
+				panel.showMessage(message, error);
+			}
 		});
 	}
 
