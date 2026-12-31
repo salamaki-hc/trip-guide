@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 import javax.inject.Inject;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -22,8 +23,11 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.HotkeyListener;
+import net.runelite.client.util.ImageUtil;
 
 @Slf4j
 @PluginDescriptor(
@@ -31,7 +35,7 @@ import net.runelite.client.util.HotkeyListener;
 	description = "Guides you through planned trips stop by stop, with notes and Shortest Path directions",
 	tags = {"trip", "route", "path", "stash", "diary"}
 )
-public class TripGuidePlugin extends Plugin
+public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 {
 	private static final Path TRIPS = RuneLite.RUNELITE_DIR.toPath().resolve("trip-guide").resolve("trips");
 
@@ -54,6 +58,9 @@ public class TripGuidePlugin extends Plugin
 	private OverlayManager overlayManager;
 
 	@Inject
+	private ClientToolbar clientToolbar;
+
+	@Inject
 	private TripGuideConfig config;
 
 	@Inject
@@ -66,6 +73,9 @@ public class TripGuidePlugin extends Plugin
 	private volatile TripSession session;
 	private TripGuideOverlay overlay;
 	private HotkeyListener nextListener;
+	private NavigationButton navButton;
+	/** Built fresh on every startUp. Only touched on the Swing thread. */
+	private TripGuidePanel panel;
 
 	/**
 	 * Set when the saved trip may need to come back. It waits for a tick with the player in the game,
@@ -94,6 +104,14 @@ public class TripGuidePlugin extends Plugin
 			}
 		};
 		keyManager.registerKeyListener(nextListener);
+		panel = new TripGuidePanel(this);
+		navButton = NavigationButton.builder()
+			.tooltip("Trip Guide")
+			.icon(ImageUtil.loadImageResource(getClass(), "icon.png"))
+			.priority(7)
+			.panel(panel)
+			.build();
+		clientToolbar.addNavigation(navButton);
 		reload();
 	}
 
@@ -108,10 +126,14 @@ public class TripGuidePlugin extends Plugin
 		overlay = null;
 		keyManager.unregisterKeyListener(nextListener);
 		nextListener = null;
+		clientToolbar.removeNavigation(navButton);
+		navButton = null;
+		panel = null;
 	}
 
 	/** Reads the trip files again. The active trip carries on with its new version. */
-	void reload()
+	@Override
+	public void reload()
 	{
 		TripSession target = session;
 		executor.execute(() ->
@@ -132,27 +154,32 @@ public class TripGuidePlugin extends Plugin
 				{
 					target.setTrips(trips);
 					resumePending = true;
+					refresh(target);
 				}
 			});
 		});
 	}
 
-	void start(Trip trip)
+	@Override
+	public void start(Trip trip)
 	{
 		change(active -> active.start(trip));
 	}
 
-	void next()
+	@Override
+	public void next()
 	{
 		change(TripSession::next);
 	}
 
-	void back()
+	@Override
+	public void back()
 	{
 		change(TripSession::back);
 	}
 
-	void stop()
+	@Override
+	public void stop()
 	{
 		change(TripSession::stop);
 	}
@@ -166,6 +193,25 @@ public class TripGuidePlugin extends Plugin
 			if (current != null && client.getLocalPlayer() != null)
 			{
 				action.accept(current);
+				refresh(current);
+			}
+		});
+	}
+
+	/** Shows the session in the panel. Called on the client thread after every change. */
+	private void refresh(TripSession current)
+	{
+		TripLoader.Result trips = current.getTrips();
+		TripProgress progress = current.getActive();
+		Trip trip = progress == null ? null : progress.getTrip();
+		int index = progress == null ? 0 : progress.getIndex();
+		boolean inGame = client.getGameState() != GameState.LOGIN_SCREEN && client.getLocalPlayer() != null;
+		SwingUtilities.invokeLater(() ->
+		{
+			if (panel != null && current == session)
+			{
+				panel.setInGame(inGame);
+				panel.update(trips, trip, index);
 			}
 		});
 	}
@@ -189,8 +235,15 @@ public class TripGuidePlugin extends Plugin
 		{
 			resumePending = false;
 			current.resume();
+			refresh(current);
 		}
+		TripProgress before = current.getActive();
+		int indexBefore = before == null ? 0 : before.getIndex();
 		current.onPosition(WorldPoint.fromLocalInstance(client, player.getLocalLocation()));
+		if (before != null && indexBefore != before.getIndex())
+		{
+			refresh(current);
+		}
 	}
 
 	@Subscribe
@@ -199,6 +252,10 @@ public class TripGuidePlugin extends Plugin
 		if (event.getGameState() == GameState.LOGGED_IN)
 		{
 			resumePending = true;
+		}
+		else if (event.getGameState() == GameState.LOGIN_SCREEN && session != null)
+		{
+			refresh(session);
 		}
 	}
 
@@ -213,6 +270,7 @@ public class TripGuidePlugin extends Plugin
 			{
 				current.suspend();
 				resumePending = true;
+				refresh(current);
 			}
 		});
 	}
