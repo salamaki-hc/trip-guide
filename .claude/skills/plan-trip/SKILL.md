@@ -12,7 +12,7 @@ Trips are saved in `~/.runelite/trip-guide/trips/`, one trip per `.json` file.
 ## Steps
 
 1. **Check the account** if the trip depends on levels, quests, teleports or items (`AGENTS.md` in the OSRS hub folder says how). Do not plan a teleport or shortcut the player cannot use.
-2. **Order the stops** to keep walking and banking low. Say which stop the trip starts from and which items it needs in total.
+2. **List only the places where the player does something**, and order them to keep walking and banking low. Never add a stop for a spirit tree, fairy ring, glider, boat or teleport spot on the way: see "Only real destinations are stops". Say which stop the trip starts from and which items it needs in total.
 3. **Look up every coordinate** on the OSRS wiki or in a plugin's data. Never use one from memory. The raw wiki page has it in its `{{Map}}` or location template:
    ```
    curl -s "https://oldschool.runescape.wiki/w/Varrock_west_bank?action=raw" | grep -i map
@@ -36,8 +36,7 @@ If the user asks for the file to be written instead, save it as `~/.runelite/tri
   "setup": "STASH trip 1",
   "stops": [
     {"name": "Aris' tent, Varrock Square", "point": [3206, 3422, 0], "travel": "Varrock Teleport (city centre)", "todo": "Build (2 planks, 10 nails). Put in gold ring, gold necklace."},
-    {"name": "Al Kharid glider", "point": [3282, 3212, 0], "travel": "Ring of dueling: Emir's Arena, run south-west", "advance": "arrive"},
-    {"name": "White Wolf Mountain glider", "point": [2849, 3496, 0], "travel": "Glider to Sindarpos", "todo": "Build (2 teak planks, 10 nails). Put in mithril platelegs, ring of life, rune axe."}
+    {"name": "White Wolf Mountain glider", "point": [2849, 3496, 0], "travel": "Ring of dueling: Emir's Arena, run south-west to the Al Kharid glider, fly to Sindarpos", "todo": "Build (2 teak planks, 10 nails). Put in mithril platelegs, ring of life, rune axe."}
   ]
 }
 ```
@@ -50,22 +49,35 @@ If the user asks for the file to be written instead, save it as `~/.runelite/tri
 | `stops` | yes | at least one |
 | stop `name` | yes | the exact place, not just the area |
 | stop `point` | yes | `[x, y, plane]`, three whole numbers, plane 0 to 3 |
-| stop `travel` | no | how to get there: the teleport first, then the direction to walk |
+| stop `travel` | no | the whole way there from the previous stop: teleport, transports with their code or destination, then the direction to walk |
 | stop `todo` | no | what to do there, with items and amounts |
 | stop `advance` | no | `manual` (default) or `arrive`, see below |
 | stop `radius` | no | tiles that count as arrived, a whole number, default 5 |
 
 Keep `travel` and `todo` to a sentence or two each. They are read in a small box in the game.
 
+## Only real destinations are stops
+
+A stop is a place where the player does something: build, buy, talk, bank, pick up. Point straight at it, however far away it is. Shortest Path knows the spirit trees, fairy rings, gliders, boats, teleports and shortcuts, and finds the best way from wherever the player is. A stop at a transport forces a route that may be slower.
+
+| Going from Varrock to Rometti in the Grand Tree | |
+|---|---|
+| Wrong | stop "Spirit tree, Grand Exchange" (`arrive`), then stop "Rometti's Fine Fashions" |
+| Right | one stop "Rometti's Fine Fashions", with `travel`: "Spirit tree to Gnome Stronghold, north-east into the Grand Tree, climb one floor" |
+
+`travel` is a suggestion. Shortest Path may draw another way, and the player can follow either: it works out the way again from where they land. Items the way needs (Dramen staff, teleport runes, boat fare) still belong in the setup.
+
+Add a stop on the way only when Shortest Path cannot do that part itself:
+
+- its data lacks the transport or passage. Check, do not assume: `https://raw.githubusercontent.com/Skretzo/shortest-path/master/src/main/resources/transports/` has one `.tsv` per kind, such as `spirit_trees.tsv`, `fairy_rings.tsv`, `gnome_gliders.tsv` and `ships.tsv`, and `transports.tsv` for ladders, doors and caves
+- the user asked to go that way
+- the user reported that the drawn route is wrong or unusable there
+
+Make that stop `arrive`, tell the user why it is there, and put how to use the transport in the **next** stop's `travel`, because the box has already moved on by then.
+
 ## `manual` or `arrive`
 
-| The stop is | Use |
-|---|---|
-| a place with something to do (build, buy, talk, bank) | `manual`: the player presses Next when done |
-| only on the way (a glider, fairy ring, boat, shortcut) | `arrive`: moves on by itself |
-| at sea, on a Sailing boat | `manual`: `arrive` does not trigger there |
-
-Shortest Path picks its own route and may ignore the teleport in `travel`. That is fine: it works out the way again from where the player lands. When the route must go through a specific transport, make that transport its own `arrive` stop, and put how to use it in the **next** stop's `travel`, because the box has already moved on by then.
+Use `manual`, the default, for every real destination: the player presses Next when done. `arrive` moves on by itself, and is only for the exceptions above. It does not trigger on a Sailing boat, so a stop at sea is always `manual`.
 
 ## How it behaves
 

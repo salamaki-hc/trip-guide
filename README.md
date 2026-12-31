@@ -28,8 +28,7 @@ A file with a mistake is listed in the panel with the reason, and the other trip
   "setup": "STASH trip 1",
   "stops": [
     {"name": "Aris' tent, Varrock Square", "point": [3206, 3422, 0], "travel": "Varrock Teleport (city centre)", "todo": "Build (2 planks, 10 nails). Put in gold ring, gold necklace."},
-    {"name": "Al Kharid glider", "point": [3282, 3212, 0], "travel": "Ring of dueling: Emir's Arena, run south-west", "advance": "arrive"},
-    {"name": "White Wolf Mountain glider", "point": [2849, 3496, 0], "travel": "Glider to Sindarpos", "todo": "Build (2 teak planks, 10 nails). Put in mithril platelegs, ring of life, rune axe."}
+    {"name": "White Wolf Mountain glider", "point": [2849, 3496, 0], "travel": "Ring of dueling: Emir's Arena, run south-west to the Al Kharid glider, fly to Sindarpos", "todo": "Build (2 teak planks, 10 nails). Put in mithril platelegs, ring of life, rune axe."}
   ]
 }
 ```
@@ -48,5 +47,5 @@ A file with a mistake is listed in the panel with the reason, and the other trip
 ## Good to know
 
 - Shortest Path picks its own route, which may not use the teleport in the notes. Take the teleport anyway: Shortest Path works out the way again from where you land.
-- To make a route go through a specific transport, add an `arrive` stop at it.
+- Make stops only for places where you do something. Shortest Path finds the transports on the way. If you want a route to go through a specific one anyway, add an `arrive` stop at it.
 - The plugin only shows information. It never clicks or types for you.
