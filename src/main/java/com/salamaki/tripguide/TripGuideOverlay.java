@@ -9,7 +9,6 @@ import java.util.function.Supplier;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.components.LineComponent;
-import net.runelite.client.ui.overlay.components.TitleComponent;
 
 /** A small box with the current stop and what to do there. */
 class TripGuideOverlay extends OverlayPanel
@@ -33,9 +32,10 @@ class TripGuideOverlay extends OverlayPanel
 		{
 			return null;
 		}
-		panelComponent.getChildren().add(TitleComponent.builder()
-			.text(progress.getTrip().getName())
-			.color(Color.GREEN)
+		// Not a TitleComponent, which never wraps, so a long name would run out of the box.
+		panelComponent.getChildren().add(LineComponent.builder()
+			.left(progress.getTrip().getName())
+			.leftColor(Color.GREEN)
 			.build());
 		for (String line : lines(progress))
 		{
