@@ -83,10 +83,11 @@ Use `manual`, the default, for every real destination: the player presses Next w
 
 - Next on the last stop ends the trip. Back goes one stop back. Stop ends it.
 - One trip is active at a time, and starting another replaces it. The active trip and stop are saved per account, and come back after a relog or restart.
-- Every button except Reload needs the player to be logged in.
+- Start, Next, Back and Stop need the player to be logged in. The other buttons do not.
 - **Copy** on a trip puts its JSON on the clipboard, to share it or to send it back for changes.
 - After replacing the active trip, or editing its file and pressing Reload, it keeps the stop number and uses the new version. Adding or removing stops before the current one therefore moves the player to a different stop, so say so.
-- Deleting a file removes the trip from the list after Reload. An active trip stays in memory until it is stopped.
+- **Delete** on a trip, or on a file with errors, removes its file after asking, and ends the trip if it is active. Leave deleting finished trips to the player.
+- Deleting a file by hand removes the trip from the list after Reload. An active trip stays in memory until it is stopped.
 
 ## When something is wrong
 

@@ -13,7 +13,7 @@ Install Shortest Path from the Plugin Hub as well. Without it you still get the 
 
 **Back** returns to the previous stop, and **Stop** ends the trip. Next on the last stop ends it too. The active trip and its stop are saved per account, so you can log out or restart the client and carry on.
 
-**Copy** puts a trip on the clipboard, so you can share it.
+**Copy** puts a trip on the clipboard, so you can share it. **Delete** removes its file, after asking. If you are following that trip, it ends.
 
 Trips are saved in `.runelite/trip-guide/trips/`, one `.json` file each. You can also add or edit files there yourself, and press **Reload** to read them again.
 

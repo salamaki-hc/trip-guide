@@ -126,6 +126,19 @@ public class TripLibraryTest
 	}
 
 	@Test
+	public void deletingRemovesOnlyThatTrip() throws Exception
+	{
+		paste(trip("Banks", "One"));
+		paste(trip("Shops", "Two"));
+
+		library.delete("banks.json");
+		library.delete("banks.json");
+
+		assertEquals(1, library.load().getTrips().size());
+		assertEquals("Shops", library.load().getTrips().get(0).getName());
+	}
+
+	@Test
 	public void aCopiedTripCanBePastedElsewhere() throws Exception
 	{
 		String text = trip("Banks", "Aris' tent");

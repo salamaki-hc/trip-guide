@@ -41,6 +41,12 @@ public class TripGuidePanelTest
 		}
 
 		@Override
+		public void delete(String fileName, String name)
+		{
+			calls.add("delete " + fileName + " " + name);
+		}
+
+		@Override
 		public void start(Trip trip)
 		{
 			calls.add("start " + trip.getName());
@@ -208,6 +214,32 @@ public class TripGuidePanelTest
 			panel.setInGame(true);
 			assertTrue(buttons(panel, "Start").get(0).isEnabled());
 			assertTrue(buttons(panel, "Next").get(0).isEnabled());
+		});
+	}
+
+	@Test
+	public void tripsAndBrokenFilesCanBeDeletedOutsideTheGame() throws Exception
+	{
+		onPanel(panel ->
+		{
+			panel.update(TRIPS, null, 0);
+
+			buttons(panel, "Delete").get(1).doClick();
+			buttons(panel, "Delete").get(2).doClick();
+
+			assertEquals(Arrays.asList("delete b.json Second trip", "delete bad.json bad.json"), recorder.calls);
+		});
+	}
+
+	@Test
+	public void anUnreadableFolderCannotBeDeleted() throws Exception
+	{
+		onPanel(panel ->
+		{
+			panel.update(new TripLoader.Result(Collections.emptyList(),
+				Collections.singletonMap("trips", "Could not list the folder")), null, 0);
+
+			assertTrue(buttons(panel, "Delete").isEmpty());
 		});
 	}
 

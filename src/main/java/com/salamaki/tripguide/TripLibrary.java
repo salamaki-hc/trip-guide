@@ -88,6 +88,12 @@ class TripLibrary
 		return new String(Files.readAllBytes(directory.resolve(trip.getFileName())), StandardCharsets.UTF_8);
 	}
 
+	/** Deletes a trip file. One that is already gone is fine. */
+	void delete(String fileName) throws IOException
+	{
+		Files.deleteIfExists(directory.resolve(fileName));
+	}
+
 	/** Only plain letters, digits and dashes, so a name from someone else can never point outside the folder. */
 	private String newFileName(String name)
 	{

@@ -5,6 +5,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,9 @@ class TripGuidePanel extends PluginPanel
 
 		/** Puts a trip on the clipboard. */
 		void copy(Trip trip);
+
+		/** Deletes a trip file, after asking. The name is what the player knows it by. */
+		void delete(String fileName, String name);
 
 		void start(Trip trip);
 
@@ -130,6 +134,7 @@ class TripGuidePanel extends PluginPanel
 			JPanel buttons = row();
 			buttons.add(gameButton("Start", () -> actions.start(trip)));
 			buttons.add(button("Copy", "Copy this trip to share it", () -> actions.copy(trip)));
+			buttons.add(deleteButton(trip.getFileName(), trip.getName()));
 			add(card, buttons);
 			addCard(card);
 		}
@@ -142,6 +147,14 @@ class TripGuidePanel extends PluginPanel
 			JPanel card = card();
 			add(card, text(error.getKey(), Color.WHITE));
 			add(card, text(error.getValue(), ColorScheme.PROGRESS_ERROR_COLOR));
+			// The folder itself is listed here too when it cannot be read.
+			if (error.getKey().endsWith(".json"))
+			{
+				card.add(Box.createVerticalStrut(4));
+				JPanel buttons = row();
+				buttons.add(deleteButton(error.getKey(), error.getKey()));
+				add(card, buttons);
+			}
 			addCard(card);
 		}
 		body.revalidate();
@@ -173,6 +186,11 @@ class TripGuidePanel extends PluginPanel
 		addCard(card);
 	}
 
+	private JButton deleteButton(String fileName, String name)
+	{
+		return button("Delete", "Delete this trip's file", () -> actions.delete(fileName, name));
+	}
+
 	/** A button that only works while logged in. */
 	private JButton gameButton(String title, Runnable action)
 	{
@@ -185,6 +203,8 @@ class TripGuidePanel extends PluginPanel
 	{
 		JButton button = new JButton(title);
 		button.setFocusPainted(false);
+		// The default side margins cut off "Delete" when three buttons share a row.
+		button.setMargin(new Insets(2, 4, 2, 4));
 		button.setToolTipText(tooltip);
 		button.addActionListener(e ->
 		{

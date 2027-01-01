@@ -231,6 +231,20 @@ public class TripSessionTest
 	}
 
 	@Test
+	public void forgettingTheActiveTripsFileEndsIt()
+	{
+		session.start(TRIP);
+
+		session.forget("other.json");
+		assertNotNull(session.getActive());
+
+		session.forget("a.json");
+		assertNull(session.getActive());
+		assertNull(store.value);
+		assertEquals(Arrays.asList("path", "clear"), messages());
+	}
+
+	@Test
 	public void idleSessionSendsNothing()
 	{
 		session.stop();

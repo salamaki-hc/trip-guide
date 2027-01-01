@@ -82,6 +82,15 @@ class TripSession
 		}
 	}
 
+	/** Ends the active trip if it came from this file, for when the file is deleted. */
+	void forget(String fileName)
+	{
+		if (active != null && active.getTrip().getFileName().equals(fileName))
+		{
+			stop();
+		}
+	}
+
 	void onPosition(WorldPoint player)
 	{
 		if (active != null && active.arrivedAt(player))

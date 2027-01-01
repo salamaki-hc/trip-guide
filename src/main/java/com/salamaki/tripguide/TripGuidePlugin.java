@@ -259,6 +259,41 @@ public class TripGuidePlugin extends Plugin implements TripGuidePanel.Actions
 		});
 	}
 
+	@Override
+	public void delete(String fileName, String name)
+	{
+		TripSession target = session;
+		int answer = JOptionPane.showConfirmDialog(panel,
+			"Delete \"" + name + "\"? This cannot be undone.",
+			"Delete trip", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+		if (answer != JOptionPane.YES_OPTION)
+		{
+			return;
+		}
+		executor.execute(() ->
+		{
+			try
+			{
+				library.delete(fileName);
+			}
+			catch (IOException e)
+			{
+				log.warn("Could not delete {}", fileName, e);
+				showMessage("Could not delete " + name, true);
+				return;
+			}
+			clientThread.invoke(() ->
+			{
+				if (target != null && target == session)
+				{
+					target.forget(fileName);
+				}
+			});
+			reload();
+			showMessage("Deleted " + name, false);
+		});
+	}
+
 	private void showMessage(String message, boolean error)
 	{
 		SwingUtilities.invokeLater(() ->
